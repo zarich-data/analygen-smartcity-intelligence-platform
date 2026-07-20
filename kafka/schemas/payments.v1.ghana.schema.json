@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PaymentEvent",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "event_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schema_version": {
+      "type": "string",
+      "default": "1.0.0"
+    },
+    "source_system": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "ingestion_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "partition_date": {
+      "type": "string"
+    },
+    "payment_id": {
+      "type": "string"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "customer_id": {
+      "type": "string"
+    },
+    "merchant_id": {
+      "type": "string"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": [
+        "initiated",
+        "pending",
+        "success",
+        "failed",
+        "reversed",
+        "partial_refund"
+      ]
+    },
+    "payment_provider": {
+      "type": "string",
+      "enum": [
+        "MTN_MOMO",
+        "TELECEL_CASH",
+        "AIRTELTIGO",
+        "ZEEPAY",
+        "CARD",
+        "CASH",
+        "OTHER_MOMO"
+      ]
+    },
+    "amount_ghs": {
+      "type": "number"
+    },
+    "fee_ghs": {
+      "type": "number",
+      "default": 0.0
+    },
+    "momo_reference": {
+      "type": "string"
+    },
+    "phone_number_hash": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "region_code": {
+      "type": "string"
+    },
+    "is_suspected_fraud": {
+      "type": "boolean",
+      "default": false
+    },
+    "fraud_score": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "event_type",
+    "event_timestamp",
+    "source_system",
+    "payment_id",
+    "customer_id",
+    "payment_status",
+    "payment_provider",
+    "amount_ghs",
+    "city",
+    "region_code"
+  ],
+  "x-analygen-topic": "payments.v1.ghana",
+  "x-analygen-compatibility": "BACKWARD"
+}

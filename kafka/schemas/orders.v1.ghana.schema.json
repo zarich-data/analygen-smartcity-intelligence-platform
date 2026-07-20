@@ -1,0 +1,191 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OrderEvent",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "event_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schema_version": {
+      "type": "string",
+      "default": "1.0.0"
+    },
+    "source_system": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "ingestion_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "partition_date": {
+      "type": "string"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "customer_id": {
+      "type": "string"
+    },
+    "merchant_id": {
+      "type": "string"
+    },
+    "rider_id": {
+      "type": "string"
+    },
+    "order_status": {
+      "type": "string",
+      "enum": [
+        "placed",
+        "confirmed",
+        "preparing",
+        "picked_up",
+        "in_transit",
+        "delivered",
+        "cancelled",
+        "refunded"
+      ]
+    },
+    "pickup_location": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "accuracy_meters": {
+          "type": "number"
+        },
+        "city": {
+          "type": "string"
+        },
+        "region_code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ]
+    },
+    "delivery_location": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "accuracy_meters": {
+          "type": "number"
+        },
+        "city": {
+          "type": "string"
+        },
+        "region_code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ]
+    },
+    "city": {
+      "type": "string"
+    },
+    "region_code": {
+      "type": "string"
+    },
+    "subtotal_ghs": {
+      "type": "number"
+    },
+    "delivery_fee_ghs": {
+      "type": "number"
+    },
+    "discount_ghs": {
+      "type": "number",
+      "default": 0.0
+    },
+    "total_amount_ghs": {
+      "type": "number"
+    },
+    "promo_code": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "item_count": {
+      "type": "integer"
+    },
+    "estimated_delivery_minutes": {
+      "type": "integer"
+    },
+    "actual_delivery_minutes": {
+      "type": "integer"
+    },
+    "placed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confirmed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "picked_up_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "delivered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "platform": {
+      "type": "string",
+      "default": "mobile"
+    },
+    "is_first_order": {
+      "type": "boolean",
+      "default": false
+    },
+    "weather_condition": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_type",
+    "event_timestamp",
+    "source_system",
+    "order_id",
+    "customer_id",
+    "merchant_id",
+    "order_status",
+    "pickup_location",
+    "delivery_location",
+    "city",
+    "region_code",
+    "subtotal_ghs",
+    "delivery_fee_ghs",
+    "total_amount_ghs",
+    "items",
+    "item_count"
+  ],
+  "x-analygen-topic": "orders.v1.ghana",
+  "x-analygen-compatibility": "BACKWARD"
+}

@@ -1,0 +1,11 @@
+region_code,region_name,is_coastal
+GHA-GA,Greater Accra,true
+GHA-AH,Ashanti,false
+GHA-WE,Western,true
+GHA-CE,Central,true
+GHA-EA,Eastern,false
+GHA-NR,Northern,false
+GHA-VO,Volta,true
+GHA-BA,Bono,false
+GHA-UP,Upper East,false
+GHA-UW,Upper West,false

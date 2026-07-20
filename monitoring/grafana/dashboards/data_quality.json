@@ -1,0 +1,34 @@
+{
+  "uid": "analygen-data-quality",
+  "title": "Analygen \u2014 Data Quality",
+  "tags": [
+    "analygen",
+    "data-quality"
+  ],
+  "timezone": "Africa/Accra",
+  "schemaVersion": 38,
+  "refresh": "10m",
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Quality Scores by Dataset",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT dataset_name, layer, overall_score, completeness_score, uniqueness_score, freshness_score, validity_score, total_rows, failed_rows, run_date FROM quality.quality_scores WHERE run_date = (SELECT MAX(run_date) FROM quality.quality_scores) ORDER BY overall_score ASC",
+          "format": "table"
+        }
+      ]
+    }
+  ]
+}

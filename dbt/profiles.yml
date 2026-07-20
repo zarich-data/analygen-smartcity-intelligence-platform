@@ -1,0 +1,36 @@
+analygen:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: 'analygen.duckdb'
+      schema: analygen
+      extensions:
+        - httpfs
+      settings:
+        # Defaults to localhost:9000 for running dbt on the host (uv venv).
+        # The containerized `dbt` service in docker-compose.yml overrides
+        # this to "minio:9000" via DBT_S3_ENDPOINT, since it runs on the
+        # same Docker network as MinIO — avoiding the WSL2 port-forward
+        # flakiness that host-side runs can hit under heavy file-count load.
+        s3_endpoint: "{{ env_var('DBT_S3_ENDPOINT', 'localhost:9000') }}"
+        s3_access_key_id: "{{ env_var('MINIO_ACCESS_KEY', 'analygen') }}"
+        s3_secret_access_key: "{{ env_var('MINIO_SECRET_KEY', 'zona12345') }}"
+        s3_use_ssl: false
+        s3_url_style: path
+        http_keep_alive: false
+        http_retries: 5
+        http_retry_wait_ms: 1000
+        http_retry_backoff: 2.0
+        http_timeout: 60000
+
+    prod:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'postgres') }}"
+      port: 5432
+      user: "{{ env_var('POSTGRES_USER', 'analygen') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'analygen') }}"
+      schema: analygen
+      threads: 4
+      connect_timeout: 10

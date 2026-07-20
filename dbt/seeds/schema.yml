@@ -1,0 +1,24 @@
+version: 2
+
+seeds:
+  - name: ghana_regions
+    description: "Ghana's 16 administrative regions with metadata."
+    columns:
+      - name: region_code
+        tests: [not_null, unique]
+      - name: region_name
+        tests: [not_null]
+
+  - name: ghana_cities
+    description: "Cities where the platform operates or may expand."
+    columns:
+      - name: city_id
+        tests: [not_null, unique]
+      - name: region_code
+        tests: [not_null, relationships: {to: ref('ghana_regions'), field: region_code}]
+
+  - name: payment_providers
+    description: "Payment provider reference table."
+    columns:
+      - name: provider_code
+        tests: [not_null, unique]

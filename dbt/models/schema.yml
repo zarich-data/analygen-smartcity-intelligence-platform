@@ -1,0 +1,325 @@
+version: 2
+
+# =============================================================================
+# SOURCES — Bronze Layer
+# =============================================================================
+sources:
+  - name: bronze
+    description: "Raw event data from Kafka ingestion. Immutable, partitioned by date."
+    database: analygen
+    schema: bronze
+    meta:
+      # dbt-duckdb resolves source('bronze', <name>) to this glob, substituting
+      # {name} for the table's `name:` below. All bronze files are newline-
+      # delimited JSON regardless of the .json extension (see bronze_consumer.py).
+      # Explicit read_json_auto options (rather than the bare path) because
+      # DuckDB's default 20,480-row sample missed a structural variation once
+      # riders_gps grew large after 33+ hours of continuous production —
+      # sample_size=-1 scans every file, union_by_name reconciles any schema
+      # drift across files, ignore_errors skips truly malformed rows instead
+      # of failing the whole model.
+      external_location: "read_json_auto('s3://bronze/{name}/**/*.json', sample_size=-1, union_by_name=true, ignore_errors=true)"
+    freshness:
+      warn_after: {count: 6, period: hour}
+      error_after: {count: 24, period: hour}
+    loaded_at_field: ingestion_timestamp
+
+    tables:
+      - name: orders
+        description: "Raw food order events from orders.v1.ghana Kafka topic"
+        columns:
+          - name: event_id
+            description: "Unique event identifier — used for deduplication"
+            tests:
+              - not_null
+          - name: order_id
+            description: "Business-level order identifier — one order has multiple events"
+            tests:
+              - not_null
+          - name: event_timestamp
+            tests:
+              - not_null
+          - name: total_amount_ghs
+            tests:
+              - not_null
+              # NOTE: an accepted_range test here was removed — it compared
+              # against the raw Bronze JSON column before any type casting,
+              # and DuckDB infers that column as VARCHAR from the source
+              # data, causing "Cannot compare VARCHAR and INTEGER_LITERAL"
+              # errors. The equivalent range check already exists correctly
+              # at the staging layer (dbt_utils_accepted_range_stg_orders_
+              # total_amount_ghs), after stg_orders.sql casts it to NUMERIC.
+
+      - name: payments
+        description: "Raw payment events from payments.v1.ghana Kafka topic"
+
+      - name: mobile_money
+        description: "Mobile money transaction events"
+
+      - name: riders_gps
+        description: "High-frequency GPS pings from rider devices (30s interval)"
+
+      - name: weather
+        description: "Weather observations per city, hourly"
+
+      - name: clickstream
+        description: "App and web clickstream events from clickstream.v1.ghana Kafka topic"
+
+      - name: customers
+        description: >
+          Customer dimension snapshot, published by
+          data_generator/publish_dimensions.py directly to Bronze (batch
+          reference-data load, not a Kafka stream — customer attributes
+          change slowly, so a periodic full-snapshot publish is appropriate).
+
+      - name: merchants
+        description: >
+          Merchant dimension snapshot, published by
+          data_generator/publish_dimensions.py directly to Bronze, same
+          pattern as customers.
+
+
+# =============================================================================
+# MODELS — Staging
+# =============================================================================
+models:
+  - name: stg_orders
+    description: |
+      Cleaned and type-cast order events from Bronze layer.
+      One row per event (not per order — orders have multiple events as status changes).
+      Duplicates removed, types enforced, derived columns added.
+    config:
+      tags: ["staging", "orders"]
+    columns:
+      - name: event_id
+        description: "Unique event identifier"
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Business order identifier — multiple rows per order across lifecycle"
+        tests:
+          - not_null
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+              config:
+                severity: warn  # New customers may not be in dim table yet (eventual consistency)
+      - name: order_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['PLACED', 'CONFIRMED', 'PREPARING', 'PICKED_UP',
+                       'IN_TRANSIT', 'DELIVERED', 'CANCELLED', 'REFUNDED']
+      - name: total_amount_ghs
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: region_code
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['GHA-GA', 'GHA-AH', 'GHA-WE', 'GHA-CE', 'GHA-EA',
+                       'GHA-NR', 'GHA-VO', 'GHA-BA', 'GHA-UP', 'GHA-UW']
+      - name: order_date
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= '2022-01-01'"
+              config:
+                severity: warn
+
+  - name: stg_customers
+    description: "Cleaned customer dimension with segment and registration data"
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+      - name: customer_segment
+        tests:
+          - accepted_values:
+              values: ['vip', 'loyal', 'occasional', 'at_risk', 'churned', 'new']
+
+  - name: stg_merchants
+    description: "Merchant dimension with category, location, and performance data"
+    columns:
+      - name: merchant_id
+        tests:
+          - unique
+          - not_null
+      - name: merchant_category
+        tests:
+          - not_null
+
+  - name: stg_regions
+    description: "Platform region reference data (matches generator's GHA-XX codes)"
+    columns:
+      - name: region_code
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_weather
+    description: "Hourly weather observations per city"
+
+
+# =============================================================================
+# MODELS — Intermediate
+# =============================================================================
+  - name: int_orders_enriched
+    description: |
+      Wide order fact joining customer, merchant, region, and weather context.
+      Includes calculated economics: platform revenue, rider payouts, net margin.
+      This is the primary model queried by all downstream marts.
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+      - name: platform_revenue_ghs
+        description: "Analygen's take-rate on this order"
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: net_margin_ghs
+        description: "Platform revenue minus rider payout minus promo cost"
+        # Note: net margin CAN be negative on heavily discounted orders — no range test
+
+
+# =============================================================================
+# MODELS — Marts
+# =============================================================================
+  - name: mart_daily_revenue_summary
+    description: |
+      Daily revenue and operational KPIs aggregated by city and merchant category.
+      Grain: one row per (order_date, city, merchant_category).
+      Primary source for executive dashboards and finance reporting.
+    config:
+      tags: ["mart", "finance", "executive"]
+    columns:
+      - name: order_date
+        tests:
+          - not_null
+      - name: gross_merchandise_value_ghs
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: order_completion_rate_pct
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100
+      - name: on_time_delivery_rate_pct
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100
+
+  - name: mart_regional_growth
+    description: |
+      Region and city-level growth analytics: MoM growth, market penetration, demand patterns.
+      Used by: Strategy team, expansion planning, marketing spend allocation.
+
+  - name: stg_payments
+    description: "Cleaned payment events from Bronze."
+    columns:
+      - name: payment_event_id
+        tests: [not_null, unique]
+      - name: amount_ghs
+        tests:
+          - not_null
+          - dbt_utils.accepted_range: {min_value: 0.01, max_value: 50000}
+
+  - name: stg_mobile_money
+    description: "Mobile money transactions (MTN, Vodafone, AirtelTigo)."
+    columns:
+      - name: transaction_id
+        tests: [not_null, unique]
+
+  - name: stg_riders_gps
+    description: "GPS pings from rider devices (30s cadence)."
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+
+  - name: stg_clickstream
+    description: "App and web clickstream events."
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+
+  - name: int_rider_performance
+    description: "Daily rider KPIs: deliveries, utilisation, distance."
+    columns:
+      - name: rider_id
+        tests: [not_null]
+
+  - name: int_customer_funnel
+    description: "Daily customer funnel: app open → order completion."
+    columns:
+      - name: customer_id
+        tests: [not_null]
+
+  - name: mart_customer_churn
+    description: "Gold: customer RFM + churn risk. ML model input."
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+      - name: heuristic_churn_risk
+        tests:
+          - accepted_values:
+              values: ['low', 'medium', 'high', 'critical']
+
+  - name: mart_fraud_signals
+    description: "Gold: daily fraud signal scores per customer and merchant."
+    columns:
+      - name: fraud_signal_score
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 100}
+
+  - name: mart_rider_allocation
+    description: "Gold: hourly rider supply vs order demand per city."
+
+
+# =============================================================================
+# EXPOSURES — Downstream consumers of these models
+# =============================================================================
+exposures:
+  - name: executive_kpi_dashboard
+    type: dashboard
+    maturity: high
+    url: "http://localhost:3030/dashboard/1"
+    description: "Executive daily KPI dashboard in Metabase"
+    depends_on:
+      - ref('mart_daily_revenue_summary')
+      - ref('mart_regional_growth')
+    owner:
+      name: Analytics Team
+      email: analytics@analygen.gh
+
+  - name: fraud_detection_api
+    type: application
+    maturity: medium
+    description: "Real-time fraud scoring API — reads from payment features"
+    depends_on:
+      - ref('mart_customer_churn')
+      - ref('stg_payments')
+    owner:
+      name: ML Platform Team
+      email: ml-platform@analygen.gh
+
+  - name: churn_prediction_model
+    type: ml
+    maturity: medium
+    description: "Weekly customer churn prediction batch job"
+    depends_on:
+      - ref('mart_customer_churn')
+    owner:
+      name: ML Platform Team
+      email: ml-platform@analygen.gh

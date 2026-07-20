@@ -1,0 +1,220 @@
+{
+  "uid": "analygen-exec-revenue",
+  "title": "Analygen \u2014 Executive Revenue Dashboard",
+  "tags": [
+    "analygen",
+    "revenue",
+    "executive"
+  ],
+  "timezone": "Africa/Accra",
+  "schemaVersion": 38,
+  "refresh": "5m",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Today's GMV (GHS)",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT SUM(gmv_ghs) FROM gold.mart_daily_revenue_summary WHERE revenue_date = CURRENT_DATE",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyGHS",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "red",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 50000
+              },
+              {
+                "color": "green",
+                "value": 100000
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Orders Today",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT total_orders FROM gold.mart_daily_revenue_summary WHERE revenue_date = CURRENT_DATE",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Completion Rate %",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT completion_rate_pct FROM gold.mart_daily_revenue_summary WHERE revenue_date = CURRENT_DATE",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Active Riders",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT active_riders FROM gold.mart_daily_revenue_summary WHERE revenue_date = CURRENT_DATE",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Daily GMV \u2014 Last 30 Days",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT revenue_date AS time, gmv_ghs AS \"GMV (GHS)\", platform_revenue_ghs AS \"Platform Revenue\" FROM gold.mart_daily_revenue_summary WHERE revenue_date >= CURRENT_DATE - INTERVAL '30 days' ORDER BY revenue_date",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyGHS"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "GMV by City \u2014 This Week",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT city, SUM(gmv_ghs) AS gmv FROM gold.mart_regional_growth WHERE week_start = DATE_TRUNC('week', CURRENT_DATE) GROUP BY city ORDER BY gmv DESC",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "piechart",
+      "title": "Orders by Payment Method",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT payment_method, COUNT(*) as orders FROM silver.stg_payments WHERE payment_date = CURRENT_DATE GROUP BY payment_method",
+          "format": "table"
+        }
+      ]
+    }
+  ]
+}

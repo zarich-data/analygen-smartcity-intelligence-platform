@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RiderGPSEvent",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "event_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schema_version": {
+      "type": "string",
+      "default": "1.0.0"
+    },
+    "source_system": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "ingestion_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "partition_date": {
+      "type": "string"
+    },
+    "rider_id": {
+      "type": "string"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "accuracy_meters": {
+          "type": "number"
+        },
+        "city": {
+          "type": "string"
+        },
+        "region_code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ]
+    },
+    "speed_kmh": {
+      "type": "number"
+    },
+    "heading_degrees": {
+      "type": "number"
+    },
+    "rider_status": {
+      "type": "string"
+    },
+    "battery_pct": {
+      "type": "integer"
+    },
+    "city": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_type",
+    "event_timestamp",
+    "source_system",
+    "rider_id",
+    "location",
+    "speed_kmh",
+    "rider_status",
+    "city"
+  ],
+  "x-analygen-topic": "riders.gps.v1.ghana",
+  "x-analygen-compatibility": "BACKWARD"
+}

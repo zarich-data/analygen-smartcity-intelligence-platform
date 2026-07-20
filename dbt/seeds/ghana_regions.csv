@@ -1,0 +1,17 @@
+region_code,region_name,capital_city,area_km2,population_2021,zone
+AH,Ahafo,Goaso,5765,617001,middle
+AS,Ashanti,Kumasi,24389,5440463,middle
+BA,Bono,Sunyani,12108,1213915,middle
+BE,Bono East,Techiman,13519,1199686,middle
+CP,Central,Cape Coast,9826,2859821,south
+EP,Eastern,Koforidua,19323,3066789,south
+GA,Greater Accra,Accra,3245,5441440,south
+NE,North East,Nalerigu,15319,621680,north
+NO,Northern,Tamale,16710,1820806,north
+OT,Oti,Dambai,11163,725492,middle
+SA,Savannah,Damongo,22925,424003,north
+UE,Upper East,Bolgatanga,8842,1153889,north
+UW,Upper West,Wa,18476,901502,north
+TV,Volta,Ho,20570,1786193,south
+WE,Western,Sekondi-Takoradi,23921,2376021,south
+WN,Western North,Sefwi Wiawso,16122,767246,south

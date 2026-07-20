@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WeatherEvent",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "event_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schema_version": {
+      "type": "string",
+      "default": "1.0.0"
+    },
+    "source_system": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "ingestion_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "partition_date": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "region_code": {
+      "type": "string"
+    },
+    "temperature_celsius": {
+      "type": "number"
+    },
+    "humidity_pct": {
+      "type": "number"
+    },
+    "rainfall_mm": {
+      "type": "number"
+    },
+    "rainfall_intensity": {
+      "type": "string",
+      "enum": [
+        "none",
+        "light",
+        "moderate",
+        "heavy",
+        "severe"
+      ]
+    },
+    "wind_speed_kmh": {
+      "type": "number"
+    },
+    "visibility_km": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "event_type",
+    "event_timestamp",
+    "source_system",
+    "city",
+    "region_code",
+    "temperature_celsius",
+    "humidity_pct",
+    "rainfall_mm",
+    "rainfall_intensity",
+    "wind_speed_kmh",
+    "visibility_km"
+  ],
+  "x-analygen-topic": "weather.v1.ghana",
+  "x-analygen-compatibility": "BACKWARD"
+}

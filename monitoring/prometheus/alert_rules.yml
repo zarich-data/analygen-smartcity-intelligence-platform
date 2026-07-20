@@ -1,0 +1,134 @@
+groups:
+
+  # ===========================================================================
+  # PIPELINE SLA ALERTS
+  # ===========================================================================
+  - name: pipeline_slas
+    rules:
+
+      - alert: BronzeIngestionSLABreached
+        expr: |
+          (time() - analygen_pipeline_last_success_timestamp{pipeline="bronze_ingestion"}) > 10800
+        for: 5m
+        labels:
+          severity: critical
+          team: data-platform
+        annotations:
+          summary: "Bronze ingestion has not completed in 3 hours"
+          description: |
+            The Bronze ingestion pipeline has not reported a successful run
+            in the last 3 hours. This will delay Silver transforms and
+            executive dashboard updates.
+          runbook: "https://docs.analygen.gh/runbooks/bronze-ingestion-failure"
+
+      - alert: SilverTransformDelayed
+        expr: |
+          (time() - analygen_pipeline_last_success_timestamp{pipeline="silver_transform"}) > 18000
+        for: 5m
+        labels:
+          severity: high
+          team: data-platform
+        annotations:
+          summary: "Silver transform not completed in 5 hours"
+          description: "Gold layer and dashboards will show stale data."
+
+      - alert: KafkaConsumerLagHigh
+        expr: |
+          kafka_consumer_group_lag{topic="orders.v1.ghana"} > 100000
+        for: 10m
+        labels:
+          severity: high
+          team: data-platform
+        annotations:
+          summary: "Kafka consumer lag > 100K messages on orders topic"
+          description: |
+            Consumer group is falling behind. Either the producer rate has spiked
+            or the consumer is processing slowly. Check Spark Structured Streaming logs.
+
+      - alert: KafkaDLQMessagesIncreasing
+        expr: |
+          rate(analygen_kafka_dlq_messages_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: high
+          team: data-platform
+        annotations:
+          summary: "DLQ receiving > 10 messages/sec — schema or producer issue"
+          description: |
+            High DLQ rate suggests a producer is sending invalid events.
+            Check schema changes on the producer side.
+
+  # ===========================================================================
+  # DATA QUALITY ALERTS
+  # ===========================================================================
+  - name: data_quality
+    rules:
+
+      - alert: DataQualityScoreLow
+        expr: |
+          analygen_data_quality_score{layer="silver"} < 90
+        for: 15m
+        labels:
+          severity: high
+          team: data-platform
+        annotations:
+          summary: "Silver layer quality score below 90%"
+          description: |
+            Quality score for {{ $labels.dataset }} has dropped to {{ $value }}%.
+            This means > 10% of records are failing validation checks.
+
+      - alert: DataFreshnessStale
+        expr: |
+          analygen_dataset_freshness_hours{layer="gold"} > 6
+        for: 5m
+        labels:
+          severity: high
+          team: data-platform
+        annotations:
+          summary: "Gold layer data older than 6 hours"
+          description: |
+            Dashboards are showing stale data. Gold layer refresh appears stuck.
+
+      - alert: AnomalousOrderVolume
+        expr: |
+          abs(
+            analygen_daily_order_count - analygen_daily_order_count_7d_avg
+          ) / analygen_daily_order_count_7d_avg > 0.30
+        for: 30m
+        labels:
+          severity: warn
+          team: data-platform
+        annotations:
+          summary: "Order volume is 30%+ away from 7-day average"
+          description: |
+            Today's order count ({{ $value }}) deviates significantly from
+            the 7-day average. Could be a data pipeline issue or a real
+            business event (festival, promotion). Investigate.
+
+  # ===========================================================================
+  # INFRASTRUCTURE ALERTS
+  # ===========================================================================
+  - name: infrastructure
+    rules:
+
+      - alert: MinIOStorageHigh
+        expr: |
+          minio_cluster_usage_object_total / minio_cluster_capacity_usable_free_bytes > 0.80
+        for: 10m
+        labels:
+          severity: warn
+          team: infrastructure
+        annotations:
+          summary: "MinIO storage > 80% utilised"
+          description: "Apply retention policies or expand storage."
+
+      - alert: AirflowSchedulerDown
+        expr: |
+          up{job="airflow"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: data-platform
+        annotations:
+          summary: "Airflow scheduler is unreachable"
+          description: "No DAGs will execute until Airflow is restored."

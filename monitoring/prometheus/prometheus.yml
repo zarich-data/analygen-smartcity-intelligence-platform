@@ -1,0 +1,56 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    platform: "analygen-smartcity"
+    environment: "development"
+
+rule_files:
+  - "alert_rules.yml"
+
+scrape_configs:
+
+  # Prometheus self-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Kafka metrics (via JMX Exporter)
+  - job_name: "kafka"
+    static_configs:
+      - targets: ["kafka:9308"]
+    metrics_path: /metrics
+    scrape_interval: 30s
+
+  # Airflow metrics (Airflow 2.x statsd)
+  - job_name: "airflow"
+    static_configs:
+      - targets: ["airflow-webserver:8080"]
+    metrics_path: /metrics
+    scrape_interval: 30s
+
+  # FastAPI analytics API
+  - job_name: "analygen_api"
+    static_configs:
+      - targets: ["api:8000"]
+    metrics_path: /metrics
+    scrape_interval: 15s
+
+  # Spark metrics
+  - job_name: "spark_master"
+    static_configs:
+      - targets: ["spark-master:8181"]
+    metrics_path: /metrics/
+    scrape_interval: 30s
+
+  # MinIO metrics
+  - job_name: "minio"
+    static_configs:
+      - targets: ["minio:9000"]
+    metrics_path: /minio/v2/metrics/cluster
+    scrape_interval: 30s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []  # Add alertmanager host in production

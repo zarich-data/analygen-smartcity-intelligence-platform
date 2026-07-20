@@ -1,0 +1,64 @@
+{
+  "uid": "analygen-fraud-risk",
+  "title": "Analygen \u2014 Fraud & Risk Intelligence",
+  "tags": [
+    "analygen",
+    "fraud",
+    "risk"
+  ],
+  "timezone": "Africa/Accra",
+  "schemaVersion": 38,
+  "refresh": "2m",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Critical Fraud Signals Today",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT COUNT(*) FROM gold.mart_fraud_signals WHERE signal_date = CURRENT_DATE AND risk_tier = 'critical'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Fraud Signal Score \u2014 Rolling 7 Days",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT signal_date AS time, AVG(fraud_signal_score) AS \"Avg Score\", MAX(fraud_signal_score) AS \"Max Score\" FROM gold.mart_fraud_signals WHERE signal_date >= CURRENT_DATE - 7 GROUP BY signal_date ORDER BY signal_date",
+          "format": "time_series"
+        }
+      ]
+    }
+  ]
+}

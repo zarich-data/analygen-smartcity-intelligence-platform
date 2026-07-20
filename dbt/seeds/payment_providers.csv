@@ -1,0 +1,11 @@
+provider_code,provider_name,provider_type,is_active,processing_fee_pct,settlement_days
+MTN_MOMO,MTN Mobile Money,mobile_money,true,1.5,1
+VODAFONE_CASH,Vodafone Cash,mobile_money,true,1.75,1
+AIRTELTIGO,AirtelTigo Money,mobile_money,true,1.5,1
+VISA,Visa Card,card,true,2.5,3
+MASTERCARD,Mastercard,card,true,2.5,3
+HUBTEL,Hubtel,payment_aggregator,true,1.8,2
+PAYSTACK,Paystack,payment_aggregator,true,1.5,2
+SLYDEPAY,SlydePay,payment_aggregator,false,1.9,2
+ZEEPAY,Zeepay,wallet,true,1.0,1
+CASH,Cash on Delivery,cash,true,0.0,0

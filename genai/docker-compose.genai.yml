@@ -1,0 +1,30 @@
+# Include with: docker-compose -f docker-compose.yml -f genai/docker-compose.genai.yml up
+version: "3.9"
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: analygen_ollama
+    ports: ["11434:11434"]
+    volumes: [ollama_data:/root/.ollama]
+    networks: [analygen_net]
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: analygen_chromadb
+    ports: ["8001:8000"]
+    volumes: [chroma_data:/chroma/chroma]
+    environment: [ANONYMIZED_TELEMETRY=false, ALLOW_RESET=true]
+    networks: [analygen_net]
+  ollama_pull:
+    image: ollama/ollama:latest
+    container_name: analygen_ollama_pull
+    depends_on: [ollama]
+    entrypoint: sh -c "sleep 8 && ollama pull mistral && ollama pull nomic-embed-text"
+    environment: [OLLAMA_HOST=ollama:11434]
+    networks: [analygen_net]
+    restart: "no"
+volumes:
+  ollama_data:
+  chroma_data:
+networks:
+  analygen_net:
+    external: true

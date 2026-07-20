@@ -1,0 +1,103 @@
+{
+  "uid": "analygen-ops-riders",
+  "title": "Analygen \u2014 Operations & Rider Intelligence",
+  "tags": [
+    "analygen",
+    "operations",
+    "riders"
+  ],
+  "timezone": "Africa/Accra",
+  "schemaVersion": 38,
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Riders Online Now",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT SUM(riders_online) FROM gold.mart_rider_allocation WHERE allocation_date = CURRENT_DATE AND hour_of_day = EXTRACT(HOUR FROM NOW())",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Orders Pending Assignment",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT COUNT(*) FROM silver.stg_orders WHERE order_status = 'assigned' AND event_timestamp >= NOW() - INTERVAL '1 hour'",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Avg Delivery Time (min)",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT AVG(avg_delivery_min) FROM gold.mart_rider_allocation WHERE allocation_date = CURRENT_DATE",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "City Supply Status",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "analygen_pg"
+          },
+          "rawSql": "SELECT city, SUM(orders_placed) as orders, SUM(riders_available) as available_riders, SUM(riders_busy) as busy_riders, AVG(demand_per_available_rider) as demand_ratio, MAX(supply_status) as status FROM gold.mart_rider_allocation WHERE allocation_date = CURRENT_DATE AND hour_of_day = EXTRACT(HOUR FROM NOW()) GROUP BY city ORDER BY demand_ratio DESC NULLS LAST",
+          "format": "table"
+        }
+      ]
+    }
+  ]
+}

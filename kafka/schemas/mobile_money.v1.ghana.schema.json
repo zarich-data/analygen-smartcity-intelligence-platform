@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MobileMoneyEvent",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "event_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schema_version": {
+      "type": "string",
+      "default": "1.0.0"
+    },
+    "source_system": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "ingestion_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "partition_date": {
+      "type": "string"
+    },
+    "transaction_id": {
+      "type": "string"
+    },
+    "sender_id": {
+      "type": "string"
+    },
+    "receiver_id": {
+      "type": "string"
+    },
+    "transaction_type": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "MTN_MOMO",
+        "TELECEL_CASH",
+        "AIRTELTIGO",
+        "ZEEPAY",
+        "CARD",
+        "CASH",
+        "OTHER_MOMO"
+      ]
+    },
+    "amount_ghs": {
+      "type": "number"
+    },
+    "fee_ghs": {
+      "type": "number",
+      "default": 0.0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "initiated",
+        "pending",
+        "success",
+        "failed",
+        "reversed",
+        "partial_refund"
+      ]
+    },
+    "sender_city": {
+      "type": "string"
+    },
+    "receiver_city": {
+      "type": "string"
+    },
+    "is_cross_network": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "event_type",
+    "event_timestamp",
+    "source_system",
+    "transaction_id",
+    "sender_id",
+    "transaction_type",
+    "provider",
+    "amount_ghs",
+    "status",
+    "sender_city"
+  ],
+  "x-analygen-topic": "mobile_money.v1.ghana",
+  "x-analygen-compatibility": "BACKWARD"
+}

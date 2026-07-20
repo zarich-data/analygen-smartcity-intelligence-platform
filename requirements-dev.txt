@@ -1,0 +1,22 @@
+# Development & Testing Requirements
+-r requirements.txt
+
+# Testing
+pytest==7.4.4
+pytest-asyncio==0.23.3
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+
+# Code quality
+ruff==0.1.14
+black==23.12.1
+isort==5.13.2
+mypy==1.8.0
+
+# dbt testing
+dbt-core==1.7.4
+dbt-duckdb==1.7.1
+
+# Utilities
+ipykernel==6.28.0         # Jupyter kernel for notebooks
+jupyterlab==4.0.10
